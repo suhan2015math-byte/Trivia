@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz Quest</title>
+  <style>
+    :root { color-scheme: light; --ink:#202044; --purple:#6558e8; --mint:#d9fff0; --paper:#fffdf8; }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; font-family: ui-rounded, system-ui, "Segoe UI", sans-serif; color:var(--ink); background:radial-gradient(circle at 15% 15%,#fff1b8 0 8%,transparent 9%),radial-gradient(circle at 90% 85%,#d9fff0 0 12%,transparent 13%),#f1efff; display:grid; place-items:center; padding:24px }
+    main { width:min(680px,100%); background:var(--paper); border:3px solid var(--ink); border-radius:28px; padding:clamp(24px,6vw,48px); box-shadow:9px 10px 0 var(--ink); }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:30px }
+    .logo { font-weight:950; font-size:1.15rem; letter-spacing:.02em }
+    .logo span { color:var(--purple) }
+    .badge { border:2px solid var(--ink); border-radius:99px; padding:7px 12px; font-size:.85rem; font-weight:800; background:var(--mint) }
+    h1 { font-size:clamp(2rem,7vw,3.25rem); line-height:1.03; margin:0 0 12px; letter-spacing:-.045em }
+    p { color:#66657d; line-height:1.5; margin:0 0 24px }
+    .choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+    button { font:inherit; font-weight:800; color:var(--ink); border:2px solid var(--ink); border-radius:16px; padding:15px 16px; background:white; cursor:pointer; transition:transform .12s,background .12s; text-align:left }
+    button:hover { transform:translateY(-2px); background:#f1efff }
+    button:focus-visible, input:focus-visible { outline:4px solid #ffbf47; outline-offset:2px }
+    .primary { background:var(--purple); color:white; text-align:center; width:100%; margin-top:15px }
+    .primary:hover { background:#5144d0 }
+    .back { border:0; padding:5px 0; color:var(--purple); background:transparent; margin:0 0 12px; font-size:.95rem }
+    .back:hover { background:transparent; transform:none; text-decoration:underline }
+    .question { font-size:clamp(1.35rem,4vw,1.8rem); line-height:1.25; margin:18px 0 20px }
+    .answers { display:grid; gap:10px }
+    .answers button { text-align:left }
+    .answers button.correct { background:#baf5da }
+    .answers button.wrong { background:#ffd4d4 }
+    .notice { min-height:26px; margin:14px 0 0; font-weight:800; color:var(--purple) }
+    .progress { height:10px; background:#e8e5f5; border-radius:99px; overflow:hidden; margin:18px 0 8px }
+    .progress div { height:100%; background:var(--purple); transition:width .2s }
+    .custom-form { display:grid; gap:10px; margin-top:15px }
+    input { width:100%; border:2px solid #c9c6dd; border-radius:12px; padding:12px; font:inherit }
+    .small { font-size:.9rem; margin-top:15px }
+    @media(max-width:480px) { .choices { grid-template-columns:1fr } main { box-shadow:6px 7px 0 var(--ink) } }
+  </style>
+</head>
+<body>
+  <main>
+    <header><div class="logo">✨ QUIZ <span>QUEST</span></div><div class="badge" id="topBadge">Let’s play!</div></header>
+    <section id="app" aria-live="polite"></section>
+  </main>
+  <script>
+    const app = document.querySelector('#app');
+    const badge = document.querySelector('#topBadge');
+    const topics = ['Geography','Video Games','Animals','Sports','Custom Made'];
+    const levels = ['Easy','Medium','Hard','Impossible'];
+    const bank = {
+      Geography: [
+        {q:'What is the capital of Japan?',a:['Tokyo','Seoul','Beijing','Bangkok'],c:0},
+        {q:'Which is the largest ocean?',a:['Atlantic Ocean','Indian Ocean','Pacific Ocean','Arctic Ocean'],c:2},
+        {q:'What is the capital of Canada?',a:['Toronto','Ottawa','Vancouver','Montreal'],c:1},
+        {q:'Which continent is the Sahara Desert in?',a:['Asia','Africa','South America','Europe'],c:1},
+        {q:'Mount Everest is part of which mountain range?',a:['Andes','Alps','Himalayas','Rockies'],c:2},
+        {q:'Which country has the most people?',a:['India','Canada','Brazil','Egypt'],c:0},
+        {q:'What is the capital of New Zealand?',a:['Auckland','Wellington','Christchurch','Dunedin'],c:1},
+        {q:'Which river flows through Egypt?',a:['Nile','Amazon','Danube','Mississippi'],c:0}
+      ],
+      'Video Games': [
+        {q:'In Minecraft, what do you need to make a torch?',a:['Coal and a stick','Sand and a stick','Iron and wood','A diamond'],c:0},
+        {q:'What is the name of Mario’s brother?',a:['Wario','Luigi','Toad','Yoshi'],c:1},
+        {q:'In Pokémon, what kind of creature is Pikachu?',a:['Fire','Water','Electric','Grass'],c:2},
+        {q:'What color is Sonic the Hedgehog?',a:['Red','Blue','Green','Purple'],c:1}
+      ],
+      Animals: [
+        {q:'Which animal is the tallest in the world?',a:['Elephant','Giraffe','Ostrich','Camel'],c:1},
+        {q:'What is a baby frog called?',a:['Cub','Joey','Tadpole','Kit'],c:2},
+        {q:'Which mammal can truly fly?',a:['Flying squirrel','Bat','Sugar glider','Lemur'],c:1},
+        {q:'How many legs does a spider have?',a:['Six','Eight','Ten','Twelve'],c:1}
+      ],
+      Sports: [
+        {q:'How many players does a soccer team have on the field?',a:['9','10','11','12'],c:2},
+        {q:'In basketball, how many points is a free throw worth?',a:['1','2','3','4'],c:0},
+        {q:'What sport uses a puck?',a:['Tennis','Ice hockey','Golf','Baseball'],c:1},
+        {q:'The Olympics happen every how many years?',a:['Two','Three','Four','Five'],c:2}
+      ]
+    };
+    const impossibleGeography = [
+      {q:'Which country contains the autonomous exclave of Nakhchivan?',a:['Armenia','Azerbaijan','Georgia','Turkey'],c:1},
+      {q:'Which river crosses the Equator twice?',a:['Niger','Zambezi','Congo','Orange'],c:2},
+      {q:'Which country has the coastal exclave of Cabinda, separated from its main territory?',a:['Angola','Gabon','Republic of the Congo','Cameroon'],c:0},
+      {q:'Which strait connects the Persian Gulf to the Gulf of Oman?',a:['Bab-el-Mandeb','Dardanelles','Strait of Hormuz','Strait of Malacca'],c:2},
+      {q:'Which country contains the Oecusse exclave on the island of Timor?',a:['Indonesia','Papua New Guinea','Timor-Leste','Brunei'],c:2},
+      {q:'The Okavango Delta lies mainly within which country?',a:['Namibia','Botswana','Zambia','Zimbabwe'],c:1},
+      {q:'Which sea has no coastline and is bounded by ocean currents?',a:['Sea of Okhotsk','Sargasso Sea','Coral Sea','Arabian Sea'],c:1},
+      {q:'At which city do the Blue Nile and White Nile meet?',a:['Cairo','Juba','Khartoum','Aswan'],c:2}
+    ];
+    let topic='', level='', questions=[], index=0, score=0, locked=false, customQuestions=[];
+
+    function showTopics() {
+      badge.textContent='Pick a topic';
+      app.innerHTML=`<h1>What trivia do you want?</h1><p>Pick a topic and get ready to test your brain.</p><div class="choices">${topics.map(t=>`<button data-topic="${t}">${t==='Custom Made'?'✍️':'🌟'} &nbsp;${t}</button>`).join('')}</div>`;
+      app.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{topic=b.dataset.topic; topic==='Custom Made'?showCustom():showLevels()});
+    }
+    function showLevels() {
+      badge.textContent=topic;
+      app.innerHTML=`<button class="back" id="back">← Change topic</button><h1>How hard should it be?</h1><p>Choose your challenge level.</p><div class="choices">${levels.map((l,i)=>`<button data-level="${l}">${['🙂','😎','🔥','👾'][i]} &nbsp;${l}</button>`).join('')}</div>`;
+      document.querySelector('#back').onclick=showTopics;
+      app.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{level=b.dataset.level; startQuiz()});
+    }
+    function showCustom() {
+      badge.textContent='Make your own';
+      app.innerHTML=`<button class="back" id="back">← Change topic</button><h1>Make your trivia!</h1><p>Add a question and four choices. Your first choice will be the correct answer.</p><div class="custom-form"><input id="cq" placeholder="Your question"><input class="ca" placeholder="Correct answer"><input class="ca" placeholder="Choice 2"><input class="ca" placeholder="Choice 3"><input class="ca" placeholder="Choice 4"><button class="primary" id="add">Add question</button></div><p class="small" id="count">${customQuestions.length} question(s) made</p><button class="primary" id="play" ${customQuestions.length?'':'disabled'}>Play my trivia →</button>`;
+      document.querySelector('#back').onclick=showTopics;
+      document.querySelector('#add').onclick=()=>{const q=document.querySelector('#cq').value.trim(), a=[...document.querySelectorAll('.ca')].map(x=>x.value.trim()); if(!q||a.some(x=>!x)){document.querySelector('#count').textContent='Fill in the question and all 4 choices first!';return} customQuestions.push({q,a,c:0}); showCustom()};
+      document.querySelector('#play').onclick=()=>{questions=[...customQuestions]; level='Custom';index=0;score=0;showQuestion()};
+    }
+    function startQuiz() {
+      if(topic==='Geography'&&level==='Impossible') {
+        questions=[...impossibleGeography].sort(()=>Math.random()-.5);
+        index=0;score=0;showQuestion();return;
+      }
+      const all=[...(bank[topic]||[])];
+      const count=level==='Easy'?4:level==='Medium'?5:all.length;
+      questions=all.slice(0,count).sort(()=>Math.random()-.5); index=0;score=0;showQuestion();
+    }
+    function showQuestion() {
+      locked=false; badge.textContent=level==='Custom'?topic:`${topic} · ${level}`;
+      if(index>=questions.length){showResult();return}
+      const item=questions[index];
+      app.innerHTML=`<button class="back" id="quit">← Start over</button><div class="progress"><div style="width:${(index/questions.length)*100}%"></div></div><p class="small">Question ${index+1} of ${questions.length} · ⭐ ${score} points</p><h2 class="question">${item.q}</h2><div class="answers">${item.a.map((a,i)=>`<button data-answer="${i}">${String.fromCharCode(65+i)}. &nbsp;${a}</button>`).join('')}</div><div class="notice" id="notice"></div><button class="primary" id="next" hidden>${index===questions.length-1?'See score':'Next question'} →</button>`;
+      document.querySelector('#quit').onclick=showTopics;
+      app.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>answer(Number(b.dataset.answer)));
+    }
+    function answer(n) {
+      if(locked)return; locked=true;
+      const item=questions[index];
+      app.querySelectorAll('[data-answer]').forEach((b,i)=>{b.disabled=true;if(i===item.c)b.classList.add('correct');if(i===n&&n!==item.c)b.classList.add('wrong')});
+      if(n===item.c){score++;document.querySelector('#notice').textContent='✅ Correct! Nice one!'} else document.querySelector('#notice').textContent=`💡 The answer was ${item.a[item.c]}.`;
+      document.querySelector('#next').hidden=false;
+      document.querySelector('#next').onclick=()=>{index++;showQuestion()};
+    }
+    function showResult() {
+      badge.textContent='Round complete';
+      const percent=score/questions.length;
+      app.innerHTML=`<h1>${percent===1?'Perfect score! 🎉':percent>=.5?'Nice playing! 🌟':'Good try! 💪'}</h1><p>You got <strong>${score} out of ${questions.length}</strong> right.</p><button class="primary" id="again">Play again →</button><button class="primary" id="home" style="background:#fff;color:var(--ink)">Choose another topic</button>`;
+      document.querySelector('#again').onclick=()=>level==='Custom'?(index=0,score=0,showQuestion()):showLevels();
+      document.querySelector('#home').onclick=showTopics;
+    }
+    showTopics();
+  </script>
+</body>
+</html>
